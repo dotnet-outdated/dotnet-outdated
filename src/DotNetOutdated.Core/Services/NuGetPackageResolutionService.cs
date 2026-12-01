@@ -80,8 +80,12 @@ namespace DotNetOutdated.Core.Services
             // Create a new version range for comparison
             var latestVersionRange = new VersionRange(currentVersionRange, new FloatRange(floatingBehaviour, referencedVersion, releasePrefix));
 
+            // OlderThanDays can leave the current version out of the list. Keep it as a candidate, or when no other
+            // version matches the lock, FindBestMatch falls back to the lowest version above it, which can break the lock.
+            IEnumerable<NuGetVersion> candidates = allVersions.Contains(referencedVersion) ? allVersions : allVersions.Append(referencedVersion);
+
             // Use new version range to determine latest version
-            NuGetVersion? latestVersion = latestVersionRange.FindBestMatch(allVersions);
+            NuGetVersion? latestVersion = latestVersionRange.FindBestMatch(candidates);
 
             return latestVersion ?? referencedVersion;
         }
