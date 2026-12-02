@@ -360,6 +360,28 @@ namespace DotNetOutdated.Tests
             dotNetRunner.ReceivedWithAnyArgs(1).Run(default, default);
         }
 
+        [Fact]
+        public void ProjectUnderRootThatCannotBeListed_CallsDotNetAddPackage()
+        {
+            // Arrange - the search for Directory.Packages.props reaches a root whose files can't be listed (from
+            // WSL, listing /mnt/c fails this way when C:\ holds a locked file)
+            var projectPath = XFS.Path(@"c:\repo\src\MyProject\MyProject.csproj");
+            var fileSystem = new FaultyFileSystem { Unlistable = path => Path.GetPathRoot(path) == path };
+            fileSystem.AddFile(projectPath, new MockFileData(SdkProjectContent));
+
+            var dotNetRunner = Substitute.For<IDotNetRunner>();
+            dotNetRunner.Run(default, default).ReturnsForAnyArgs(new RunStatus("", "", 0));
+            var service = new ReferenceUpgrader(dotNetRunner, fileSystem);
+
+            // Act
+            var result = service.Upgrade(projectPath, "Newtonsoft.Json", "net8.0",
+                new NuGetVersion("13.0.1"), noRestore: false);
+
+            // Assert
+            Assert.True(result.IsSuccess, result.FailureDetails);
+            dotNetRunner.ReceivedWithAnyArgs(1).Run(default, default);
+        }
+
         [Theory]
         [InlineData("\n", "", false)]
         [InlineData("\n", "\n", false)]
