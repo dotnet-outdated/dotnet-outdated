@@ -8,8 +8,8 @@ using System.IO.Abstractions.TestingHelpers;
 namespace DotNetOutdated.Tests
 {
     // A file system with faults: files that can't be read, files whose content changes once read as text (as if
-    // edited since), and directories that can't be reached though their parent lists them. Text that isn't valid
-    // UTF-8 is read as File.ReadAllText reads it, with replacement characters.
+    // edited since), directories that can't be reached though their parent lists them, and directories whose files
+    // can't be listed. Text that isn't valid UTF-8 is read as File.ReadAllText reads it, with replacement characters.
     internal sealed class FaultyFileSystem : MockFileSystem
     {
         private FaultyFile? _file;
@@ -20,6 +20,8 @@ namespace DotNetOutdated.Tests
         public Func<string, string?> ChangedContent { get; init; } = _ => null;
 
         public Func<string, bool> Unreachable { get; init; } = _ => false;
+
+        public Func<string, bool> Unlistable { get; init; } = _ => false;
 
         // A file saved with new content (as by an editor) just before it is read as bytes for the nth time.
         public (string Path, int Read, string Content)? EditedBeforeRead { get; init; }
@@ -62,6 +64,11 @@ namespace DotNetOutdated.Tests
         private sealed class FaultyDirectory(FaultyFileSystem fileSystem, string currentDirectory) : MockDirectory(fileSystem, currentDirectory)
         {
             public override bool Exists(string? path) => path != null && !fileSystem.Unreachable(path) && base.Exists(path);
+
+            public override string[] GetFiles(string path, string searchPattern, System.IO.SearchOption searchOption) =>
+                fileSystem.Unlistable(path)
+                    ? throw new UnauthorizedAccessException($"Access to the path '{path}' is denied.")
+                    : base.GetFiles(path, searchPattern, searchOption);
         }
     }
 }

@@ -814,20 +814,12 @@ namespace DotNetOutdated.Core.Services
 
             while (directory != null)
             {
-                var files = directory.GetFiles("*", SearchOption.TopDirectoryOnly);
-                IFileInfo? cpvmFile = null;
-                foreach (var file in files)
+                // Check for the file rather than list the directory: a parent that can't be listed, such as a drive
+                // root, must not fail the upgrade.
+                var cpvmPath = _fileSystem.Path.Combine(directory.FullName, "Directory.Packages.props");
+                if (_fileSystem.File.Exists(cpvmPath))
                 {
-                    if (file.Name.Equals("Directory.Packages.props", StringComparison.OrdinalIgnoreCase))
-                    {
-                        cpvmFile = file;
-                        break;
-                    }
-                }
-
-                if (cpvmFile != null)
-                {
-                    yield return cpvmFile;
+                    yield return _fileSystem.FileInfo.New(cpvmPath);
                 }
 
                 directory = directory.Parent;
