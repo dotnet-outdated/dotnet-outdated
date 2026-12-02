@@ -46,7 +46,7 @@ When using an IDE such as Visual Studio, it is easy to find out whether newer ve
 
 ## Installation
 
-Download and install the one of the currently supported [.NET SDKs](https://www.microsoft.com/net/download). Once installed, run the following command:
+Download and install the [.NET SDK](https://www.microsoft.com/net/download), version 10 or later. Once installed, run the following command:
 
 ```bash
 dotnet tool install --global dotnet-outdated-tool
@@ -233,7 +233,7 @@ dotnet-outdated completions script <bash|zsh|fish|pwsh|nushell>
 
 Without a shell name, it uses the shell named in the `SHELL` environment variable (PowerShell on Windows).
 
-Shell completions require the .NET 10 runtime or later. On older runtimes the tool runs without the `completions` command. Completion is registered for the `dotnet-outdated` command, which `dotnet tool install --global` puts on your `PATH`. It does not work with `dotnet outdated`, which the `dotnet` command's own completion handles. A script saved to a file lists the tool's options, so generate it again after you update the tool.
+Completion is registered for the `dotnet-outdated` command, which `dotnet tool install --global` puts on your `PATH`. It does not work with `dotnet outdated`, which the `dotnet` command's own completion handles. A script saved to a file lists the tool's options, so generate it again after you update the tool.
 
 ### Bash
 

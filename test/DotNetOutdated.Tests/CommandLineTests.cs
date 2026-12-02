@@ -238,7 +238,6 @@ public class CommandLineTests
         Assert.Contains(expectedError, parseResult.Errors.Select(e => e.Message));
     }
 
-#if NET10_0_OR_GREATER
     /// <summary>
     /// The root command is named after the running executable, less what looks like an extension: dotnet-outdated for
     /// the tool, and here the test app host: DotNetOutdated.Tests on Windows (DotNetOutdated.Tests.exe), DotNetOutdated
@@ -384,7 +383,6 @@ public class CommandLineTests
         Assert.Equal(expected, string.Join("|", output.ToString().Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)));
     }
 
-#endif
     private static ProgramCommandLine CreateCommandLine() => new(
         run: (_, _) => throw new InvalidOperationException("Only parsed."),
         runMcp: _ => throw new InvalidOperationException("Only parsed."));
