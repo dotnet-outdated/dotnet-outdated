@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using DotNetOutdated.Core;
@@ -92,6 +93,25 @@ namespace DotNetOutdated.Tests
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
             Assert.Equal(new NuGetVersion("2.0.0"), await waiting);
             await infoService.Received(1).GetAllVersionsAsync(Arg.Any<PackageVersionsQuery>(), CancellationToken.None);
+        }
+
+        [Theory]
+        [InlineData("8.0.0,8.0.12,9.0.0", VersionLock.Major, "8.0.13")]
+        [InlineData("8.0.0,8.0.12,8.1.0,9.0.0", VersionLock.Major, "8.1.0")]
+        [InlineData("8.0.0,8.0.12,8.1.0,9.0.0", VersionLock.Minor, "8.0.13")]
+        [InlineData("8.0.0,8.0.12,8.1.0,9.0.0", VersionLock.None, "9.0.0")]
+        public async Task VersionLockIsKeptWhenCurrentVersionIsNewerThanOlderThanDays(string available, VersionLock versionLock, string latest)
+        {
+            // The current version 8.0.13 was published within the last 7 days, so it is not among the versions returned.
+            var infoService = Substitute.For<INuGetPackageInfoService>();
+            infoService.GetAllVersionsAsync(Arg.Is<PackageVersionsQuery>(query => query.OlderThanDays == 7), Arg.Any<CancellationToken>())
+                .Returns(available.Split(',').Select(NuGetVersion.Parse).ToList());
+            var service = new NuGetPackageResolutionService(infoService);
+            var query = Query("Package", "8.0.13", versionLock, PrereleaseReporting.Auto, null) with { OlderThanDays = 7 };
+
+            var latestVersion = await service.ResolveLatestVersionAsync(query, TestContext.Current.CancellationToken);
+
+            Assert.Equal(NuGetVersion.Parse(latest), latestVersion);
         }
 
         private static LatestVersionQuery Query(string packageId, string current, VersionLock versionLock, PrereleaseReporting prerelease, string prereleaseLabel) => new()
