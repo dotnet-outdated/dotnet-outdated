@@ -1,0 +1,3 @@
+<Project>
+  <!-- Prevent fixture projects under test-projects/ from inheriting the repository root Directory.Build.props. -->
+</Project>
