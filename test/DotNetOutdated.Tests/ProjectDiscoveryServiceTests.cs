@@ -4,6 +4,7 @@ using DotNetOutdated.Core.Services;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Xunit;
@@ -258,6 +259,38 @@ namespace DotNetOutdated.Tests
 
             // Assert
             Assert.Equal(new[] { _project1, _project3 }, projects.OrderBy(p => p, System.StringComparer.Ordinal));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void RecursiveWithRelativePathReturnsAbsolutePaths(bool includeFileBasedApps)
+        {
+            // Arrange
+            // MockFileSystem lists absolute paths even for a relative directory, so this needs the real file system.
+            var relativePath = "dotnet-outdated-discovery-" + System.Guid.NewGuid().ToString("N");
+            var absolutePath = Path.Combine(Directory.GetCurrentDirectory(), relativePath);
+            var project = Path.Combine(absolutePath, "sub", "project.csproj");
+            var fileBasedApp = Path.Combine(absolutePath, "scripts", "app.cs");
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(project)!);
+                Directory.CreateDirectory(Path.GetDirectoryName(fileBasedApp)!);
+                File.WriteAllText(project, "<Project />");
+                File.WriteAllText(fileBasedApp, "#!/usr/bin/env dotnet\n");
+                var projectDiscoveryService = new ProjectDiscoveryService(new FileSystem());
+
+                // Act
+                var projects = projectDiscoveryService.DiscoverProjects(relativePath, true, includeFileBasedApps);
+
+                // Assert
+                Assert.Equal(includeFileBasedApps ? new[] { project, fileBasedApp } : new[] { project }, projects);
+            }
+            finally
+            {
+                if (Directory.Exists(absolutePath))
+                    Directory.Delete(absolutePath, recursive: true);
+            }
         }
 
         [Theory]
