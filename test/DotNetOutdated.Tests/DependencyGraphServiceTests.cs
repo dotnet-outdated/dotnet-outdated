@@ -35,7 +35,7 @@ namespace DotNetOutdated.Tests
                     ArgumentNullException.ThrowIfNull(directory);
 
                     // Grab the temp filename that was passed...
-                    string tempFileName = arguments[5].Replace("/p:RestoreGraphOutputPath=", string.Empty, StringComparison.OrdinalIgnoreCase).Trim('"');
+                    string tempFileName = arguments[6].Replace("/p:RestoreGraphOutputPath=", string.Empty, StringComparison.OrdinalIgnoreCase).Trim('"');
 
                     // ... and stuff it with our dummy dependency graph
                     mockFileSystem.AddFileFromEmbeddedResource(tempFileName, GetType().Assembly, "DotNetOutdated.Tests.TestData.test.dg");
@@ -67,18 +67,18 @@ namespace DotNetOutdated.Tests
                 .AndDoes(x =>
                 {
                     arguments = x.ArgAt<string[]>(1);
-                    mockFileSystem.AddFileFromEmbeddedResource(arguments[5]["/p:RestoreGraphOutputPath=".Length..], GetType().Assembly, "DotNetOutdated.Tests.TestData.test.dg");
+                    mockFileSystem.AddFileFromEmbeddedResource(arguments[6]["/p:RestoreGraphOutputPath=".Length..], GetType().Assembly, "DotNetOutdated.Tests.TestData.test.dg");
                 });
 
             await new DependencyGraphService(dotNetRunner, mockFileSystem).GenerateDependencyGraphAsync(projectPath, runtime);
 
             Assert.NotNull(arguments);
             Assert.Equal(
-                ["msbuild", projectPath, "/p:NoWarn=NU1605", "/p:TreatWarningsAsErrors=false", "/t:Restore,GenerateRestoreGraphFile"],
-                arguments[..5]);
-            Assert.StartsWith("/p:RestoreGraphOutputPath=", arguments[5], StringComparison.Ordinal);
+                ["msbuild", projectPath, "/p:NoWarn=NU1605", "/p:TreatWarningsAsErrors=false", "/p:WarningsAsErrors=", "/t:Restore,GenerateRestoreGraphFile"],
+                arguments[..6]);
+            Assert.StartsWith("/p:RestoreGraphOutputPath=", arguments[6], StringComparison.Ordinal);
             string[] runtimeArguments = runtime == null ? [] : ["/p:RuntimeIdentifiers=linux-x64"];
-            Assert.Equal(runtimeArguments, arguments[6..]);
+            Assert.Equal(runtimeArguments, arguments[7..]);
         }
 
         [Fact]
@@ -132,7 +132,7 @@ namespace DotNetOutdated.Tests
                 .AndDoes(x =>
                 {
                     var arguments = x.ArgAt<string[]>(1);
-                    string tempFileName = arguments[6].Replace("/p:RestoreGraphOutputPath=", string.Empty, StringComparison.OrdinalIgnoreCase);
+                    string tempFileName = arguments[7].Replace("/p:RestoreGraphOutputPath=", string.Empty, StringComparison.OrdinalIgnoreCase);
                     mockFileSystem.AddFileFromEmbeddedResource(tempFileName, GetType().Assembly, "DotNetOutdated.Tests.TestData.test.dg");
                 });
 
@@ -140,9 +140,10 @@ namespace DotNetOutdated.Tests
 
             await graphService.GenerateDependencyGraphAsync(appPath, runtime);
 
+            string[] warningArguments = ["/p:TreatWarningsAsErrors=false", "/p:WarningsAsErrors="];
             string[] runtimeArguments = expectRuntimeArgument ? ["/p:RuntimeIdentifiers=linux-x64"] : [];
-            dotNetRunner.Received(1).Run(_path, Arg.Is<string[]>(a => a[0] == "restore" && a.Skip(2).SequenceEqual(runtimeArguments)));
-            dotNetRunner.Received(1).Run(_path, Arg.Is<string[]>(a => a[0] == "build" && a.Skip(7).SequenceEqual(runtimeArguments)));
+            dotNetRunner.Received(1).Run(_path, Arg.Is<string[]>(a => a[0] == "restore" && a.Skip(2).SequenceEqual(warningArguments.Concat(runtimeArguments))));
+            dotNetRunner.Received(1).Run(_path, Arg.Is<string[]>(a => a[0] == "build" && a.Skip(4).Take(2).SequenceEqual(warningArguments) && a.Skip(8).SequenceEqual(runtimeArguments)));
         }
 
         [Fact]
@@ -173,7 +174,7 @@ namespace DotNetOutdated.Tests
             // Arrange
             var dotNetRunner = Substitute.For<IDotNetRunner>();
 
-            dotNetRunner.Run(Arg.Any<string>(), Arg.Is<string[]>(a => a[0] == "msbuild" && a[4] == "/t:Restore,GenerateRestoreGraphFile"))
+            dotNetRunner.Run(Arg.Any<string>(), Arg.Is<string[]>(a => a[0] == "msbuild" && a[5] == "/t:Restore,GenerateRestoreGraphFile"))
                 .Returns(new RunStatus(string.Empty, string.Empty, 0))
                 .AndDoes(x =>
                 {
@@ -183,7 +184,7 @@ namespace DotNetOutdated.Tests
                     ArgumentNullException.ThrowIfNull(directory);
 
                     // Grab the temp filename that was passed...
-                    string tempFileName = arguments[5].Replace("/p:RestoreGraphOutputPath=", string.Empty, StringComparison.OrdinalIgnoreCase).Trim('"');
+                    string tempFileName = arguments[6].Replace("/p:RestoreGraphOutputPath=", string.Empty, StringComparison.OrdinalIgnoreCase).Trim('"');
 
                     // ... and stuff it with our dummy dependency graph
                     mockFileSystem.AddFileFromEmbeddedResource(tempFileName, GetType().Assembly, "DotNetOutdated.Tests.TestData.empty.dg");
@@ -198,7 +199,7 @@ namespace DotNetOutdated.Tests
             Assert.NotNull(dependencyGraph);
             Assert.Empty(dependencyGraph.Projects);
 
-            dotNetRunner.Received().Run(_path, Arg.Is<string[]>(a => a[0] == "msbuild" && a[1] == _solutionPath && a[4] == "/t:Restore,GenerateRestoreGraphFile"));
+            dotNetRunner.Received().Run(_path, Arg.Is<string[]>(a => a[0] == "msbuild" && a[1] == _solutionPath && a[5] == "/t:Restore,GenerateRestoreGraphFile"));
         }
 
         [Theory]
@@ -255,7 +256,7 @@ namespace DotNetOutdated.Tests
                 .AndDoes(x =>
                 {
                     var arguments = x.ArgAt<string[]>(1);
-                    string tempFileName = arguments[6].Replace("/p:RestoreGraphOutputPath=", string.Empty, StringComparison.OrdinalIgnoreCase).Trim('"');
+                    string tempFileName = arguments[7].Replace("/p:RestoreGraphOutputPath=", string.Empty, StringComparison.OrdinalIgnoreCase).Trim('"');
                     mockFileSystem.AddFileFromEmbeddedResource(tempFileName, GetType().Assembly, "DotNetOutdated.Tests.TestData.test.dg");
                 });
 
@@ -267,7 +268,7 @@ namespace DotNetOutdated.Tests
             // Assert
             Assert.NotNull(dependencyGraph);
             dotNetRunner.Received().Run(_path, Arg.Is<string[]>(a => a[0] == "restore" && a[1] == appPath));
-            dotNetRunner.Received().Run(_path, Arg.Is<string[]>(a => a[0] == "build" && a[1] == appPath && a[2] == "--no-restore" && a[5] == "/t:GenerateRestoreGraphFile"));
+            dotNetRunner.Received().Run(_path, Arg.Is<string[]>(a => a[0] == "build" && a[1] == appPath && a[2] == "--no-restore" && a[6] == "/t:GenerateRestoreGraphFile"));
         }
 
         [Fact]
