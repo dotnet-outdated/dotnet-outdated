@@ -803,6 +803,61 @@ public static class EndToEndTests
         AssertRestores(project.Path);
     }
 
+    // A restore warning the project treats as an error, such as the audit warning for a vulnerable package, doesn't stop
+    // the analysis. The fixtures ask for a version the fake feed doesn't have, as no fake package has an advisory.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public static void Can_Analyze_Project_With_Restore_Warning_As_Error(bool noRestore)
+    {
+        using var project = TestSetup("warnings-as-errors");
+
+        AssertReportsOutdatedFakeJson(project.Path, project.Path, noRestore);
+    }
+
+    [RequiresFileBasedAppSdk]
+    public static void Can_Analyze_File_Based_App_With_Restore_Warning_As_Error()
+    {
+        using var project = TestSetup("file-based-app-warnings-as-errors");
+
+        AssertReportsOutdatedFakeJson(Path.Combine(project.Path, "app.cs"), project.Path, noRestore: false);
+    }
+
+    [Fact]
+    public static void Can_Upgrade_Project_With_Restore_Warning_As_Error()
+    {
+        using var project = TestSetup("warnings-as-errors");
+
+        var actual = Program.Main([project.Path, "--upgrade"]);
+
+        Assert.Equal(0, actual);
+        var reference = PackageReference(Path.Combine(project.Path, "warnings-as-errors.csproj"), "DotNetOutdated.Fake.Json");
+        Assert.Equal("13.0.4", (string?)reference.Attribute("Version"));
+        AssertRestores(project.Path);
+    }
+
+    private static void AssertReportsOutdatedFakeJson(string path, string outputDirectory, bool noRestore)
+    {
+        var outputPath = Path.Combine(outputDirectory, "output.json");
+        List<string> args = [path, "--output", outputPath, "--output-format:json"];
+        if (noRestore)
+        {
+            args.Add("--no-restore");
+        }
+
+        Assert.Equal(0, Program.Main([.. args]));
+
+        using var output = JsonDocument.Parse(File.ReadAllText(outputPath));
+        var dependency = Assert.Single(
+            Assert.Single(output.RootElement.GetProperty("Projects").EnumerateArray())
+                .GetProperty("TargetFrameworks")
+                .EnumerateArray()
+                .SelectMany(targetFramework => targetFramework.GetProperty("Dependencies").EnumerateArray()));
+        Assert.Equal("DotNetOutdated.Fake.Json", dependency.GetProperty("Name").GetString());
+        Assert.Equal("11.0.1", dependency.GetProperty("ResolvedVersion").GetString());
+        Assert.Equal("13.0.4", dependency.GetProperty("LatestVersion").GetString());
+    }
+
     private static List<string> UpgradeArgs(string path, bool noRestore, params string[] extra)
     {
         List<string> args = [path, "--upgrade", .. extra];

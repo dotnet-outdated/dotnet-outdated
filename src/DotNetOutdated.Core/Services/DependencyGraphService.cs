@@ -22,6 +22,12 @@ namespace DotNetOutdated.Core.Services
         private readonly IDotNetRunner _dotNetRunner = dotNetRunner;
         private readonly IFileSystem _fileSystem = fileSystem;
 
+        // A warning the project treats as an error must not stop the analysis, least of all the audit warning for a
+        // vulnerable package (NU1901-NU1904). TreatWarningsAsErrors=false doesn't cover the codes listed in
+        // WarningsAsErrors, so that is emptied too. NuGetAudit=false would also let the restore through, but then the
+        // assets file wouldn't record the vulnerability for a later build --no-restore.
+        private static readonly string[] KeepWarningsAsWarnings = ["/p:TreatWarningsAsErrors=false", "/p:WarningsAsErrors="];
+
         public async Task<DependencyGraphSpec> GenerateDependencyGraphAsync(string projectPath, string? runtime)
         {
             var dgOutput = _fileSystem.Path.Combine(_fileSystem.Path.GetTempPath(), _fileSystem.Path.GetRandomFileName());
@@ -106,7 +112,7 @@ namespace DotNetOutdated.Core.Services
                 "msbuild",
                 projectPath,
                 "/p:NoWarn=NU1605",
-                "/p:TreatWarningsAsErrors=false",
+                .. KeepWarningsAsWarnings,
                 "/t:Restore,GenerateRestoreGraphFile",
                 $"/p:RestoreGraphOutputPath={dgOutput}"
             ];
@@ -124,7 +130,8 @@ namespace DotNetOutdated.Core.Services
             List<string> restoreArguments =
             [
                 "restore",
-                appPath
+                appPath,
+                .. KeepWarningsAsWarnings
             ];
 
             if (!string.IsNullOrEmpty(runtime))
@@ -144,7 +151,7 @@ namespace DotNetOutdated.Core.Services
                 appPath,
                 "--no-restore",
                 "/p:NoWarn=NU1605",
-                "/p:TreatWarningsAsErrors=false",
+                .. KeepWarningsAsWarnings,
                 "/t:GenerateRestoreGraphFile",
                 $"/p:RestoreGraphOutputPath={dgOutput}"
             ];
