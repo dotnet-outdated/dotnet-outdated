@@ -86,7 +86,7 @@ Options:
                                                         is enough to include a package.
   -exc|--exclude <FILTER_EXCLUDE>                       Specifies to only look at packages where the name does not contain the provided string. Culture and case insensitive. If provided multiple times, a single
                                                         match is enough to exclude a package.
-  -o|--output <OUTPUT_FILENAME>                         Specifies the filename for a generated report. (Use the -of|--output-format option to specify the format. JSON by default.)
+  -o|--output <OUTPUT_FILENAME>                         Writes a report to the specified file even when no outdated dependencies are found. (Use the -of|--output-format option to specify the format. JSON by default.)
   -of|--output-format <OUTPUT_FILE_FORMAT>              Specifies the output format for the generated report. Possible values: json (default), csv, or markdown.
                                                         Allowed values are: Json, Csv, Markdown.
                                                         Default value is: Json.
