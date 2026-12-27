@@ -157,6 +157,7 @@ namespace DotNetOutdated
             else
             {
                console.WriteLine("No outdated dependencies were detected");
+               await GenerateOutputFile(outdatedProjects);
             }
 
             console.WriteLine($"Elapsed: {stopwatch.Elapsed}");

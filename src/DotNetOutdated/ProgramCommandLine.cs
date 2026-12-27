@@ -97,7 +97,7 @@ namespace DotNetOutdated
 
       public Option<string> OutputFilename { get; } = new("--output", "-o")
       {
-         Description = "Specifies the filename for a generated report. " +
+         Description = "Writes a report to the specified file even when no outdated dependencies are found. " +
                        "(Use the -of|--output-format option to specify the format. JSON by default.)",
       };
 
